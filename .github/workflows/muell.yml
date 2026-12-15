@@ -2,7 +2,7 @@ name: Müllkalender aktualisieren
 
 on:
   schedule:
-    - cron: "17 11 * * *"     # täglich 11:17 UTC (≈ 12:17/13:17 Uhr deutscher Zeit)
+    - cron: "*/5 * * * *"     # täglich 11:17 UTC (≈ 12:17/13:17 Uhr deutscher Zeit)
     # montags stattdessen:  - cron: "17 11 * * 1"
   workflow_dispatch:          # manuell starten über "Run workflow"
 
