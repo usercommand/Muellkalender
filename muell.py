@@ -2,8 +2,8 @@
 """
 Müllabfuhr-Kalender: lädt die mymuell-Rohdaten und erzeugt muellabfuhr.ics
 
-- Termin vom Vortag 18:00 bis Abholtag 06:00 (Europe/Berlin)
-- als "frei" markiert, Benachrichtigung zum Terminbeginn
+- ganztägiger Termin am Abholtag
+- als "frei" markiert, Benachrichtigung am Vortag um 18:00
 - feste UIDs (Abfallart + Datum) -> beim Aktualisieren keine Duplikate
 - Bei Fehlern (Server weg, leere Daten) wird NICHTS überschrieben.
 Nur Python-Standardbibliothek, keine Installation nötig.
@@ -24,9 +24,8 @@ URL = os.environ.get("MUELL_URL", "")
 OUT_FILE = "muellabfuhr.ics"
 CAL_NAME = "Müllabfuhr"
 TZ = ZoneInfo("Europe/Berlin")
-START_HOUR = 18        # Terminbeginn am Vortag (= Zeitpunkt der Benachrichtigung)
-END_HOUR = 6           # Terminende am Abholtag (= frühester Abholzeitpunkt)
-ALARM_MINUTES_BEFORE = 0   # 0 = Benachrichtigung genau zum Terminbeginn
+PICKUP_HOUR = 6        # frühester Abholzeitpunkt (nur für den Beschreibungstext)
+ALARM_HOUR = 18        # Benachrichtigung am Vortag um diese Uhrzeit
 
 WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag",
             "Freitag", "Samstag", "Sonntag"]
@@ -99,23 +98,22 @@ def build(data):
             continue
         title = t["title"].strip()
         uid = f"{slug(title)}-{day:%Y%m%d}@muellabfuhr"
-        start = datetime.combine(day - timedelta(days=1), time(START_HOUR), TZ)
-        end = datetime.combine(day, time(END_HOUR), TZ)
+        alarm_before = 24 - ALARM_HOUR   # Stunden vor Mitternacht des Abholtags
         desc = (f"Abholung am {WEEKDAYS[day.weekday()]}, {day:%d.%m.%Y} "
-                f"ab {END_HOUR:02d}:00 Uhr.\nBitte am Vorabend rausstellen.")
-        events[uid] = (start, [
+                f"ab {PICKUP_HOUR:02d}:00 Uhr.\nBitte am Vorabend rausstellen.")
+        events[uid] = (day, [
             "BEGIN:VEVENT",
             f"UID:{uid}",
             f"DTSTAMP:{DTSTAMP}",
-            f"DTSTART:{utc(start)}",
-            f"DTEND:{utc(end)}",
+            f"DTSTART;VALUE=DATE:{day:%Y%m%d}",
+            f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}",
             f"SUMMARY:{esc(title)}",
             f"DESCRIPTION:{esc(desc)}",
             "TRANSP:TRANSPARENT",
             "BEGIN:VALARM",
             "ACTION:DISPLAY",
             f"DESCRIPTION:{esc(title + ' rausstellen')}",
-            f"TRIGGER:-PT{ALARM_MINUTES_BEFORE}M" if ALARM_MINUTES_BEFORE else "TRIGGER:PT0M",
+            f"TRIGGER:-PT{alarm_before}H",
             "END:VALARM",
             "END:VEVENT",
         ])
