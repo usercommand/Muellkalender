@@ -1,0 +1,12 @@
+name: Schedule-Test
+
+on:
+  schedule:
+    - cron: "5 14 15 12 *" # einmal am 15.12. um 14:05 UTC
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Schedule-Trigger bestätigen
+        run: echo "GitHub schedule event fired at $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
